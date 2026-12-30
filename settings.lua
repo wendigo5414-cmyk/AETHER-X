@@ -5,6 +5,7 @@
 ]]
 
 local cloneref = (cloneref or clonereference or function(instance) return instance end)
+local TweenService = cloneref(game:GetService("TweenService"))
 local HttpService = cloneref(game:GetService("HttpService"))
 
 local SharedUI = {
@@ -292,8 +293,8 @@ function SharedUI.MountAboutTab(ctx, tabHost)
     local aboutUrl = (env and env.AETHERX_ABOUT_URL) or (derivedBase .. "/api/about")
     local defaultLogoUrl = derivedBase .. "/assets/aether_logo.png"
     local defaultLogoAsset = "rbxassetid://112841516709794"
+    local youtubeLogoAsset = "rbxthumb://type=Asset&id=11863785659&w=150&h=150"
     local defaultInvite = "https://discord.gg/FC3t5ccPJq"
-    local universalLoaderStr = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/wendigo5414-cmyk/AETHER-X/main/loader.lua"))()'
     local ABOUT_CLIENT_CACHE_SEC = 30 * 60
 
     local aboutTab = tabHost:Tab({
@@ -380,7 +381,7 @@ function SharedUI.MountAboutTab(ctx, tabHost)
     end
 
     local CommunitySection = aboutTab:Section({
-        Title = "Community & Hub",
+        Title = "Community & Links",
         Box = true,
         BoxBorder = true,
         Opened = true,
@@ -394,14 +395,14 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         stackHolder.Name = "AetherCommunityStack"
         stackHolder.BackgroundTransparency = 1
         stackHolder.BorderSizePixel = 0
-        stackHolder.Size = UDim2.new(1, 0, 0, 202)
+        stackHolder.Size = UDim2.new(1, 0, 0, 134)
         stackHolder.LayoutOrder = 1
         stackHolder.Parent = contentHolder
 
         local stackLayout = Instance.new("UIListLayout")
         stackLayout.FillDirection = Enum.FillDirection.Vertical
         stackLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        stackLayout.Padding = UDim.new(0, 8)
+        stackLayout.Padding = UDim.new(0, 10)
         stackLayout.Parent = stackHolder
     end
     local latestInvite = defaultInvite
@@ -433,111 +434,79 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         end
     end
 
-    local function createCppRowCard(opts)
+    local function createCleanGradientRow(opts)
         local parentHost = stackHolder or contentHolder
         if not parentHost then return nil end
+
+        local restBgTrans = 0.24
+        local hoverBgTrans = 0.14
 
         local card = Instance.new("Frame")
         card.Name = opts.name
         card.LayoutOrder = opts.order
         card.BackgroundColor3 = Color3.new(1, 1, 1)
-        card.BackgroundTransparency = 0
+        card.BackgroundTransparency = restBgTrans
         card.BorderSizePixel = 0
         card.Size = UDim2.new(1, 0, 0, opts.height or 62)
         card.ClipsDescendants = true
         card.Parent = parentHost
 
         local cr = Instance.new("UICorner")
-        cr.CornerRadius = UDim.new(0, 9)
+        cr.CornerRadius = UDim.new(0, 10)
         cr.Parent = card
 
         local cardGrad = Instance.new("UIGradient")
-        cardGrad.Rotation = 14
+        cardGrad.Rotation = 12
         cardGrad.Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Color3.fromHex(opts.gradLeft)),
             ColorSequenceKeypoint.new(0.45, Color3.fromHex(opts.gradMid)),
-            ColorSequenceKeypoint.new(1, Color3.fromHex(opts.gradRight or "#141720")),
+            ColorSequenceKeypoint.new(1, Color3.fromHex(opts.gradRight or "#14161E")),
+        })
+        cardGrad.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.18),
+            NumberSequenceKeypoint.new(0.55, 0.30),
+            NumberSequenceKeypoint.new(1, 0.42),
         })
         cardGrad.Parent = card
 
-        local cardStroke = Instance.new("UIStroke")
-        cardStroke.Color = Color3.new(1, 1, 1)
-        cardStroke.Thickness = 1
-        cardStroke.Transparency = 0.22
-        cardStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        cardStroke.Parent = card
-
-        local strokeGrad = Instance.new("UIGradient")
-        strokeGrad.Rotation = 14
-        strokeGrad.Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromHex(opts.strokeAccent)),
-            ColorSequenceKeypoint.new(0.6, Color3.fromHex("#2A3042")),
-            ColorSequenceKeypoint.new(1, Color3.fromHex("#1F2433")),
-        })
-        strokeGrad.Parent = cardStroke
-
-        -- Top subtle C++ bevel glint
-        local topGlint = Instance.new("Frame")
-        topGlint.BackgroundColor3 = Color3.fromHex(opts.strokeAccent)
-        topGlint.BackgroundTransparency = 0.84
-        topGlint.BorderSizePixel = 0
-        topGlint.Position = UDim2.fromOffset(10, 0)
-        topGlint.Size = UDim2.new(1, -20, 0, 1)
-        topGlint.ZIndex = 2
-        topGlint.Parent = card
-
-        -- Left emblem well
+        -- Subtle borderless icon well (zero UIStroke)
         local logoWell = Instance.new("Frame")
         logoWell.Name = "LogoWell"
         logoWell.AnchorPoint = Vector2.new(0, 0.5)
         logoWell.Position = UDim2.new(0, 12, 0.5, 0)
         logoWell.Size = UDim2.fromOffset(38, 38)
-        logoWell.BackgroundColor3 = Color3.fromHex(opts.wellHex or "#0F131D")
+        logoWell.BackgroundColor3 = Color3.fromHex(opts.wellHex or "#0D1018")
+        logoWell.BackgroundTransparency = 0.38
         logoWell.BorderSizePixel = 0
         logoWell.ZIndex = 2
         logoWell.Parent = card
 
         local wellCr = Instance.new("UICorner")
-        wellCr.CornerRadius = UDim.new(0, 8)
+        wellCr.CornerRadius = UDim.new(0, 9)
         wellCr.Parent = logoWell
-
-        local wellSt = Instance.new("UIStroke")
-        wellSt.Color = Color3.fromHex(opts.strokeAccent)
-        wellSt.Transparency = 0.55
-        wellSt.Thickness = 1
-        wellSt.Parent = logoWell
 
         local logoImg = Instance.new("ImageLabel")
         logoImg.Name = "Logo"
         logoImg.BackgroundTransparency = 1
-        logoImg.Size = UDim2.fromScale(1, 1)
-        logoImg.ScaleType = Enum.ScaleType.Crop
+        logoImg.AnchorPoint = Vector2.new(0.5, 0.5)
+        logoImg.Position = UDim2.fromScale(0.5, 0.5)
+        logoImg.Size = opts.fitIcon and UDim2.fromScale(0.82, 0.82) or UDim2.fromScale(1, 1)
+        logoImg.ScaleType = opts.fitIcon and Enum.ScaleType.Fit or Enum.ScaleType.Crop
         logoImg.Image = opts.iconImage or ""
-        logoImg.ImageColor3 = opts.iconTint and Color3.fromHex(opts.iconTint) or Color3.new(1, 1, 1)
-        logoImg.Visible = (opts.iconImage ~= nil and opts.iconImage ~= "")
         logoImg.ZIndex = 3
         logoImg.Parent = logoWell
-        local imgCr = Instance.new("UICorner")
-        imgCr.CornerRadius = UDim.new(0, 8)
-        imgCr.Parent = logoImg
-
-        local badgeGlyph = Instance.new("TextLabel")
-        badgeGlyph.BackgroundTransparency = 1
-        badgeGlyph.Size = UDim2.fromScale(1, 1)
-        badgeGlyph.Font = Enum.Font.GothamBold
-        badgeGlyph.Text = opts.glyphText or ""
-        badgeGlyph.TextSize = opts.glyphSize or 15
-        badgeGlyph.TextColor3 = Color3.fromHex(opts.glyphColor or "#FFFFFF")
-        badgeGlyph.Visible = not logoImg.Visible
-        badgeGlyph.ZIndex = 3
-        badgeGlyph.Parent = logoWell
+        if not opts.fitIcon then
+            local imgCr = Instance.new("UICorner")
+            imgCr.CornerRadius = UDim.new(0, 9)
+            imgCr.Parent = logoImg
+        end
 
         -- Middle Title + Single-Line Subtitle
         local infoBox = Instance.new("Frame")
         infoBox.BackgroundTransparency = 1
         infoBox.AnchorPoint = Vector2.new(0, 0.5)
-        infoBox.Position = UDim2.new(0, 58, 0.5, 0)
-        infoBox.Size = UDim2.new(1, -146, 0, 36)
+        infoBox.Position = UDim2.new(0, 60, 0.5, 0)
+        infoBox.Size = UDim2.new(1, -150, 0, 36)
         infoBox.ZIndex = 3
         infoBox.Parent = card
 
@@ -573,38 +542,63 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         subLbl.Font = Enum.Font.GothamMedium
         subLbl.Text = opts.subtitle or ""
         subLbl.TextSize = 11
-        subLbl.TextColor3 = Color3.fromHex(opts.subHex or "#94A3B8")
+        subLbl.TextColor3 = Color3.fromHex(opts.subHex or "#CBD5E1")
         subLbl.TextXAlignment = Enum.TextXAlignment.Left
         subLbl.TextTruncate = Enum.TextTruncate.AtEnd
         subLbl.ZIndex = 3
         subLbl.Parent = infoBox
 
-        -- Right slim C++ Action Button
+        -- Right-aligned borderless gradient pill button (zero UIStroke, zero whitish flash)
+        local btnWrap = Instance.new("Frame")
+        btnWrap.BackgroundTransparency = 1
+        btnWrap.AnchorPoint = Vector2.new(1, 0.5)
+        btnWrap.Position = UDim2.new(1, -12, 0.5, 0)
+        btnWrap.Size = UDim2.fromOffset(74, 28)
+        btnWrap.ZIndex = 4
+        btnWrap.Parent = card
+
+        local btnScale = Instance.new("UIScale")
+        btnScale.Scale = 1
+        btnScale.Parent = btnWrap
+
+        local btnBg = Instance.new("Frame")
+        btnBg.Name = "Bg"
+        btnBg.Size = UDim2.fromScale(1, 1)
+        btnBg.BackgroundColor3 = Color3.new(1, 1, 1)
+        btnBg.BackgroundTransparency = 0
+        btnBg.BorderSizePixel = 0
+        btnBg.ZIndex = 4
+        btnBg.Parent = btnWrap
+
+        local btnCr = Instance.new("UICorner")
+        btnCr.CornerRadius = UDim.new(0, 8)
+        btnCr.Parent = btnBg
+
+        local restBtnGrad = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromHex(opts.btnGradStart)),
+            ColorSequenceKeypoint.new(1, Color3.fromHex(opts.btnGradEnd)),
+        })
+        local hoverBtnGrad = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromHex(opts.btnHoverStart)),
+            ColorSequenceKeypoint.new(1, Color3.fromHex(opts.btnHoverEnd)),
+        })
+        local btnGrad = Instance.new("UIGradient")
+        btnGrad.Rotation = 18
+        btnGrad.Color = restBtnGrad
+        btnGrad.Parent = btnBg
+
         local actionBtn = Instance.new("TextButton")
         actionBtn.Name = "ActionButton"
-        actionBtn.AnchorPoint = Vector2.new(1, 0.5)
-        actionBtn.Position = UDim2.new(1, -10, 0.5, 0)
-        actionBtn.Size = UDim2.fromOffset(74, 28)
+        actionBtn.Size = UDim2.fromScale(1, 1)
         actionBtn.AutoButtonColor = false
-        actionBtn.BackgroundColor3 = Color3.fromHex(opts.btnBg)
+        actionBtn.BackgroundTransparency = 1
         actionBtn.BorderSizePixel = 0
         actionBtn.Font = Enum.Font.GothamBold
         actionBtn.Text = opts.btnText
         actionBtn.TextSize = 12
-        actionBtn.TextColor3 = Color3.fromHex("#F8FAFC")
-        actionBtn.ZIndex = 4
-        actionBtn.Parent = card
-
-        local btnCr = Instance.new("UICorner")
-        btnCr.CornerRadius = UDim.new(0, 7)
-        btnCr.Parent = actionBtn
-
-        local btnSt = Instance.new("UIStroke")
-        btnSt.Color = Color3.fromHex(opts.strokeAccent)
-        btnSt.Transparency = 0.25
-        btnSt.Thickness = 1
-        btnSt.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        btnSt.Parent = actionBtn
+        actionBtn.TextColor3 = Color3.fromHex("#FFFFFF")
+        actionBtn.ZIndex = 5
+        actionBtn.Parent = btnWrap
 
         local copiedToken = 0
         local function flashBtnText(tempLabel)
@@ -623,13 +617,49 @@ function SharedUI.MountAboutTab(ctx, tabHost)
                 trackConn(fn)
             end
         end
+        bindBtn(card.MouseEnter:Connect(function()
+            pcall(function()
+                TweenService:Create(card, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                    BackgroundTransparency = hoverBgTrans,
+                }):Play()
+            end)
+        end))
+        bindBtn(card.MouseLeave:Connect(function()
+            pcall(function()
+                TweenService:Create(card, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                    BackgroundTransparency = restBgTrans,
+                }):Play()
+            end)
+        end))
         bindBtn(actionBtn.MouseEnter:Connect(function()
-            actionBtn.BackgroundColor3 = Color3.fromHex(opts.btnHover)
-            btnSt.Transparency = 0.05
+            btnGrad.Color = hoverBtnGrad
+            pcall(function()
+                TweenService:Create(btnScale, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                    Scale = 1.04,
+                }):Play()
+            end)
         end))
         bindBtn(actionBtn.MouseLeave:Connect(function()
-            actionBtn.BackgroundColor3 = Color3.fromHex(opts.btnBg)
-            btnSt.Transparency = 0.25
+            btnGrad.Color = restBtnGrad
+            pcall(function()
+                TweenService:Create(btnScale, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                    Scale = 1,
+                }):Play()
+            end)
+        end))
+        bindBtn(actionBtn.MouseButton1Down:Connect(function()
+            pcall(function()
+                TweenService:Create(btnScale, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                    Scale = 0.95,
+                }):Play()
+            end)
+        end))
+        bindBtn(actionBtn.MouseButton1Up:Connect(function()
+            pcall(function()
+                TweenService:Create(btnScale, TweenInfo.new(0.12, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                    Scale = 1.03,
+                }):Play()
+            end)
         end))
         bindBtn(actionBtn.MouseButton1Click:Connect(function()
             if type(opts.onClick) == "function" then
@@ -642,7 +672,6 @@ function SharedUI.MountAboutTab(ctx, tabHost)
             sub = subLbl,
             dot = statusDot,
             logo = logoImg,
-            glyph = badgeGlyph,
             setSub = function(txt, hasDot)
                 statusDot.Visible = hasDot == true
                 subLbl.Position = UDim2.fromOffset(hasDot and 11 or 0, 18)
@@ -652,33 +681,33 @@ function SharedUI.MountAboutTab(ctx, tabHost)
             setLogo = function(asset)
                 if type(asset) == "string" and asset ~= "" then
                     logoImg.Image = asset
-                    logoImg.Visible = true
-                    badgeGlyph.Visible = false
                 end
             end,
         }
     end
 
-    local discordRow, youtubeRow, hubRow
-    local discordFallbackPara, youtubeFallbackPara, hubFallbackPara
+    local discordRow, youtubeRow
+    local discordFallbackPara, youtubeFallbackPara
 
     if contentHolder then
-        discordRow = createCppRowCard({
+        discordRow = createCleanGradientRow({
             name = "AetherDiscordRow",
             order = 1,
             title = "AETHER X Discord",
             subtitle = "discord.gg/FC3t5ccPJq",
             showDot = false,
             iconImage = defaultLogoAsset,
-            gradLeft = "#232B4C",
-            gradMid = "#191E32",
-            gradRight = "#131620",
-            strokeAccent = "#5865F2",
-            subHex = "#A5B4FC",
-            wellHex = "#101422",
+            fitIcon = false,
+            gradLeft = "#3F499E",
+            gradMid = "#22263C",
+            gradRight = "#141620",
+            subHex = "#C7D2FE",
+            wellHex = "#101322",
             btnText = "Discord",
-            btnBg = "#1F2642",
-            btnHover = "#2B355C",
+            btnGradStart = "#6B76FF",
+            btnGradEnd = "#4752C4",
+            btnHoverStart = "#5865F2",
+            btnHoverEnd = "#3C45A5",
             onClick = function(flash)
                 if copyTextSafe("Discord Invite", latestInvite) then
                     flash("Copied")
@@ -686,25 +715,24 @@ function SharedUI.MountAboutTab(ctx, tabHost)
             end,
         })
 
-        youtubeRow = createCppRowCard({
+        youtubeRow = createCleanGradientRow({
             name = "AetherYouTubeRow",
             order = 2,
             title = "YouTube Channel",
             subtitle = "Showcases & script updates",
             showDot = false,
-            iconImage = "",
-            glyphText = "YT",
-            glyphSize = 13,
-            glyphColor = "#F87171",
-            gradLeft = "#3B1822",
-            gradMid = "#22151C",
-            gradRight = "#131620",
-            strokeAccent = "#EF4444",
-            subHex = "#CBD5E1",
-            wellHex = "#190F14",
+            iconImage = youtubeLogoAsset,
+            fitIcon = true,
+            gradLeft = "#82202E",
+            gradMid = "#351721",
+            gradRight = "#171319",
+            subHex = "#E2E8F0",
+            wellHex = "#140D11",
             btnText = "Link",
-            btnBg = "#2B161E",
-            btnHover = "#3D1F2A",
+            btnGradStart = "#F43F5E",
+            btnGradEnd = "#BE123C",
+            btnHoverStart = "#E11D48",
+            btnHoverEnd = "#9F1239",
             onClick = function(flash)
                 if latestYoutube ~= "" then
                     if copyTextSafe("YouTube Link", latestYoutube) then
@@ -712,29 +740,6 @@ function SharedUI.MountAboutTab(ctx, tabHost)
                     end
                 else
                     notifyAbout("YouTube", "Channel link coming soon — join Discord for showcase videos.")
-                end
-            end,
-        })
-
-        hubRow = createCppRowCard({
-            name = "AetherHubRow",
-            order = 3,
-            title = "AETHER X  •  Loader",
-            subtitle = "Universal game loader",
-            showDot = false,
-            iconImage = defaultLogoAsset,
-            gradLeft = "#1B253A",
-            gradMid = "#161B2A",
-            gradRight = "#131620",
-            strokeAccent = "#3B82F6",
-            subHex = "#94A3B8",
-            wellHex = "#0E131F",
-            btnText = "Copy",
-            btnBg = "#1A2336",
-            btnHover = "#24314C",
-            onClick = function(flash)
-                if copyTextSafe("Universal Loader", universalLoaderStr) then
-                    flash("Copied")
                 end
             end,
         })
@@ -756,7 +761,7 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         youtubeFallbackPara = CommunitySection:Paragraph({
             Title = "YouTube Channel",
             Desc = "Showcases & script updates",
-            Image = "solar:play-circle-bold",
+            Image = youtubeLogoAsset,
             ImageSize = 32,
         })
         CommunitySection:Button({
@@ -766,23 +771,11 @@ function SharedUI.MountAboutTab(ctx, tabHost)
                 if latestYoutube ~= "" then copyTextSafe("YouTube Link", latestYoutube) end
             end,
         })
-        hubFallbackPara = CommunitySection:Paragraph({
-            Title = "AETHER X  •  Loader",
-            Desc = "Universal game loader",
-            Image = defaultLogoAsset,
-            ImageSize = 32,
-        })
-        CommunitySection:Button({
-            Title = "Copy Loader",
-            Icon = "solar:copy-bold",
-            Callback = function() copyTextSafe("Universal Loader", universalLoaderStr) end,
-        })
     end
 
     local function applyAboutData(data)
         if type(data) ~= "table" or isUnloaded() then return end
         local d = type(data.discord) == "table" and data.discord or {}
-        local r = type(data.roblox) == "table" and data.roblox or {}
         local y = type(data.youtube) == "table" and data.youtube or {}
 
         latestInvite = (type(d.inviteUrl) == "string" and d.inviteUrl ~= "") and d.inviteUrl or defaultInvite
@@ -790,8 +783,6 @@ function SharedUI.MountAboutTab(ctx, tabHost)
 
         local dOnline = d.online and formatNumberWithCommas(d.online) or nil
         local dMembers = d.members and formatNumberWithCommas(d.members) or nil
-        local rPlayers = r.activePlayers and formatNumberWithCommas(r.activePlayers) or nil
-        local gCount = r.supportedGamesCount and tostring(r.supportedGamesCount) or nil
 
         local dcTitle = (type(d.name) == "string" and d.name ~= "") and (d.name .. " Discord") or "AETHER X Discord"
         local dcSub, hasDot = latestInvite:gsub("^https?://", ""), false
@@ -803,9 +794,6 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         end
 
         local ytSub = latestYoutube ~= "" and latestYoutube:gsub("^https?://", "") or "Showcases & script updates"
-        local hubSub = (rPlayers and gCount)
-            and string.format("%s Playing  ·  %s Games", rPlayers, gCount)
-            or "Universal game loader"
 
         if discordRow then
             discordRow.title.Text = dcTitle
@@ -821,12 +809,6 @@ function SharedUI.MountAboutTab(ctx, tabHost)
             youtubeRow.setSub(ytSub, false)
         elseif youtubeFallbackPara then
             pcall(function() youtubeFallbackPara:SetDesc(ytSub) end)
-        end
-
-        if hubRow then
-            hubRow.setSub(hubSub, false)
-        elseif hubFallbackPara then
-            pcall(function() hubFallbackPara:SetDesc(hubSub) end)
         end
     end
 
@@ -858,16 +840,10 @@ function SharedUI.MountAboutTab(ctx, tabHost)
                 applyAboutData(decoded)
                 local discordIconUrl = (decoded.discord and type(decoded.discord.iconUrl) == "string" and decoded.discord.iconUrl ~= "")
                     and decoded.discord.iconUrl or defaultLogoUrl
-                local hubLogoUrl = (decoded.roblox and type(decoded.roblox.logoUrl) == "string" and decoded.roblox.logoUrl ~= "")
-                    and decoded.roblox.logoUrl or defaultLogoUrl
 
                 local dcAsset = resolveCachedAboutAsset(discordIconUrl, "AetherX_DiscordLogo.png", defaultLogoAsset)
                 if dcAsset and dcAsset ~= "" and not isUnloaded() then
                     if discordRow then discordRow.setLogo(dcAsset) end
-                end
-                local hubAsset = resolveCachedAboutAsset(hubLogoUrl, "AetherX_AboutLogo.png", defaultLogoAsset)
-                if hubAsset and hubAsset ~= "" and not isUnloaded() then
-                    if hubRow then hubRow.setLogo(hubAsset) end
                 end
             end
         end)
@@ -881,10 +857,8 @@ function SharedUI.MountAboutTab(ctx, tabHost)
             applyAboutData(cached.data)
         end
         local dcLocal = resolveCachedAboutAsset(defaultLogoUrl, "AetherX_DiscordLogo.png", defaultLogoAsset)
-        local hubLocal = resolveCachedAboutAsset(defaultLogoUrl, "AetherX_AboutLogo.png", defaultLogoAsset)
         if not isUnloaded() then
             if discordRow then discordRow.setLogo(dcLocal) end
-            if hubRow then hubRow.setLogo(hubLocal) end
         end
         fetchAboutStats(false)
     end)
