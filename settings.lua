@@ -404,6 +404,18 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         stackLayout.SortOrder = Enum.SortOrder.LayoutOrder
         stackLayout.Padding = UDim.new(0, 10)
         stackLayout.Parent = stackHolder
+
+        -- Match WindUI's soft continuous Squircle curvature cleanly on the outer Community box
+        pcall(function()
+            local outline = contentHolder.Parent
+            local box = outline and outline.Parent
+            if box and box:IsA("ImageLabel") and box.Image ~= "" then
+                box.SliceScale = 27 / 310
+            end
+            if outline and outline:IsA("ImageLabel") and outline.Image ~= "" then
+                outline.SliceScale = 26 / 310
+            end
+        end)
     end
     local latestInvite = defaultInvite
     local latestYoutube = ""
@@ -434,26 +446,81 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         end
     end
 
+    local function createSquircleFrame(radius, parent, props)
+        if WindUI and WindUI.Creator and type(WindUI.Creator.NewRoundFrame) == "function" then
+            local ok, sq = pcall(WindUI.Creator.NewRoundFrame, radius, "Squircle", props, {})
+            if ok and typeof(sq) == "Instance" then
+                sq.Parent = parent
+                return sq, true
+            end
+        end
+        local f = Instance.new("Frame")
+        for k, v in pairs(props or {}) do
+            if k ~= "ImageTransparency" and k ~= "ImageColor3" and k ~= "ThemeTag" then
+                pcall(function() f[k] = v end)
+            end
+        end
+        if props and props.ImageTransparency ~= nil then
+            f.BackgroundTransparency = props.ImageTransparency
+        end
+        if props and props.ImageColor3 ~= nil then
+            f.BackgroundColor3 = props.ImageColor3
+        end
+        f.BorderSizePixel = 0
+        f.Parent = parent
+        local c = Instance.new("UICorner")
+        c.CornerRadius = type(radius) == "number" and UDim.new(0, math.min(radius, 18)) or UDim.new(1, 0)
+        c.Parent = f
+        return f, false
+    end
+
+    local function parseAnyThemeColor(val, fallback)
+        if typeof(val) == "Color3" then
+            return val
+        elseif type(val) == "string" and val:sub(1, 1) == "#" then
+            local ok, c = pcall(Color3.fromHex, val)
+            if ok then return c end
+        elseif typeof(val) == "ColorSequence" then
+            return val.Keypoints[1] and val.Keypoints[1].Value or fallback
+        elseif type(val) == "table" and typeof(val.Color) == "ColorSequence" then
+            return val.Color.Keypoints[1] and val.Color.Keypoints[1].Value or fallback
+        end
+        return fallback
+    end
+
+    local function getActiveThemePalette()
+        local t = nil
+        pcall(function()
+            local curName = WindUI.GetCurrentTheme and WindUI:GetCurrentTheme()
+            local themes = WindUI.GetThemes and WindUI:GetThemes()
+            t = (curName and type(themes) == "table" and themes[curName]) or WindUI.Theme
+        end)
+        t = type(t) == "table" and t or {}
+        local accent = parseAnyThemeColor(t.Button or t.Accent or t.Primary or t.Icon, Color3.fromHex("#BE185D"))
+        local deepBg = parseAnyThemeColor(t.Dialog or t.Background, Color3.fromHex("#280814"))
+        if deepBg == accent then
+            deepBg = parseAnyThemeColor(t.Background, Color3.fromHex("#18181F"))
+        end
+        return accent, deepBg
+    end
+
+    local aboutBtnUpdaters = {}
+
     local function createCleanGradientRow(opts)
         local parentHost = stackHolder or contentHolder
         if not parentHost then return nil end
 
-        local restBgTrans = 0.24
-        local hoverBgTrans = 0.14
+        local restBgTrans = 0.22
+        local hoverBgTrans = 0.12
 
-        local card = Instance.new("Frame")
-        card.Name = opts.name
-        card.LayoutOrder = opts.order
-        card.BackgroundColor3 = Color3.new(1, 1, 1)
-        card.BackgroundTransparency = restBgTrans
-        card.BorderSizePixel = 0
-        card.Size = UDim2.new(1, 0, 0, opts.height or 62)
-        card.ClipsDescendants = true
-        card.Parent = parentHost
-
-        local cr = Instance.new("UICorner")
-        cr.CornerRadius = UDim.new(0, 10)
-        cr.Parent = card
+        local card, cardIsSq = createSquircleFrame(22, parentHost, {
+            Name = opts.name,
+            LayoutOrder = opts.order,
+            ImageColor3 = Color3.new(1, 1, 1),
+            ImageTransparency = restBgTrans,
+            Size = UDim2.new(1, 0, 0, opts.height or 62),
+            ClipsDescendants = true,
+        })
 
         local cardGrad = Instance.new("UIGradient")
         cardGrad.Rotation = 12
@@ -469,21 +536,16 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         })
         cardGrad.Parent = card
 
-        -- Subtle borderless icon well (zero UIStroke)
-        local logoWell = Instance.new("Frame")
-        logoWell.Name = "LogoWell"
-        logoWell.AnchorPoint = Vector2.new(0, 0.5)
-        logoWell.Position = UDim2.new(0, 12, 0.5, 0)
-        logoWell.Size = UDim2.fromOffset(38, 38)
-        logoWell.BackgroundColor3 = Color3.fromHex(opts.wellHex or "#0D1018")
-        logoWell.BackgroundTransparency = 0.38
-        logoWell.BorderSizePixel = 0
-        logoWell.ZIndex = 2
-        logoWell.Parent = card
-
-        local wellCr = Instance.new("UICorner")
-        wellCr.CornerRadius = UDim.new(0, 9)
-        wellCr.Parent = logoWell
+        -- Soft continuous squircle icon well matching WindUI curvature
+        local logoWell = createSquircleFrame(13, card, {
+            Name = "LogoWell",
+            AnchorPoint = Vector2.new(0, 0.5),
+            Position = UDim2.new(0, 12, 0.5, 0),
+            Size = UDim2.fromOffset(38, 38),
+            ImageColor3 = Color3.fromHex(opts.wellHex or "#0D1018"),
+            ImageTransparency = 0.34,
+            ZIndex = 2,
+        })
 
         local logoImg = Instance.new("ImageLabel")
         logoImg.Name = "Logo"
@@ -497,7 +559,7 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         logoImg.Parent = logoWell
         if not opts.fitIcon then
             local imgCr = Instance.new("UICorner")
-            imgCr.CornerRadius = UDim.new(0, 9)
+            imgCr.CornerRadius = UDim.new(0, 12)
             imgCr.Parent = logoImg
         end
 
@@ -506,7 +568,7 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         infoBox.BackgroundTransparency = 1
         infoBox.AnchorPoint = Vector2.new(0, 0.5)
         infoBox.Position = UDim2.new(0, 60, 0.5, 0)
-        infoBox.Size = UDim2.new(1, -150, 0, 36)
+        infoBox.Size = UDim2.new(1, -152, 0, 36)
         infoBox.ZIndex = 3
         infoBox.Parent = card
 
@@ -548,12 +610,12 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         subLbl.ZIndex = 3
         subLbl.Parent = infoBox
 
-        -- Right-aligned borderless gradient pill button (zero UIStroke, zero whitish flash)
+        -- Soft capsule-pill action button blending brand tint + active WindUI theme cleanly
         local btnWrap = Instance.new("Frame")
         btnWrap.BackgroundTransparency = 1
         btnWrap.AnchorPoint = Vector2.new(1, 0.5)
         btnWrap.Position = UDim2.new(1, -12, 0.5, 0)
-        btnWrap.Size = UDim2.fromOffset(74, 28)
+        btnWrap.Size = UDim2.fromOffset(78, 30)
         btnWrap.ZIndex = 4
         btnWrap.Parent = card
 
@@ -565,27 +627,45 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         btnBg.Name = "Bg"
         btnBg.Size = UDim2.fromScale(1, 1)
         btnBg.BackgroundColor3 = Color3.new(1, 1, 1)
-        btnBg.BackgroundTransparency = 0
+        btnBg.BackgroundTransparency = 0.08
         btnBg.BorderSizePixel = 0
         btnBg.ZIndex = 4
         btnBg.Parent = btnWrap
 
         local btnCr = Instance.new("UICorner")
-        btnCr.CornerRadius = UDim.new(0, 8)
+        btnCr.CornerRadius = UDim.new(1, 0)
         btnCr.Parent = btnBg
 
-        local restBtnGrad = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromHex(opts.btnGradStart)),
-            ColorSequenceKeypoint.new(1, Color3.fromHex(opts.btnGradEnd)),
-        })
-        local hoverBtnGrad = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromHex(opts.btnHoverStart)),
-            ColorSequenceKeypoint.new(1, Color3.fromHex(opts.btnHoverEnd)),
-        })
+        local brandColor = Color3.fromHex(opts.brandHex or "#5865F2")
+        local restBtnGrad, hoverBtnGrad = nil, nil
+        local function rebuildButtonGradients()
+            local tAccent, tDeep = getActiveThemePalette()
+            local leftRest = brandColor:Lerp(tAccent, 0.42)
+            local midRest = tAccent:Lerp(brandColor, 0.28)
+            local rightRest = tAccent:Lerp(tDeep, 0.48)
+            restBtnGrad = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, leftRest),
+                ColorSequenceKeypoint.new(0.55, midRest),
+                ColorSequenceKeypoint.new(1, rightRest),
+            })
+            hoverBtnGrad = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, brandColor:Lerp(tAccent, 0.28)),
+                ColorSequenceKeypoint.new(0.55, tAccent:Lerp(brandColor, 0.36)),
+                ColorSequenceKeypoint.new(1, tAccent:Lerp(tDeep, 0.32)),
+            })
+        end
+        rebuildButtonGradients()
+
         local btnGrad = Instance.new("UIGradient")
-        btnGrad.Rotation = 18
+        btnGrad.Rotation = 16
         btnGrad.Color = restBtnGrad
         btnGrad.Parent = btnBg
+
+        local isHovered = false
+        table.insert(aboutBtnUpdaters, function()
+            rebuildButtonGradients()
+            btnGrad.Color = isHovered and hoverBtnGrad or restBtnGrad
+        end)
 
         local actionBtn = Instance.new("TextButton")
         actionBtn.Name = "ActionButton"
@@ -617,31 +697,40 @@ function SharedUI.MountAboutTab(ctx, tabHost)
                 trackConn(fn)
             end
         end
+        local cardTransProp = cardIsSq and "ImageTransparency" or "BackgroundTransparency"
         bindBtn(card.MouseEnter:Connect(function()
             pcall(function()
                 TweenService:Create(card, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-                    BackgroundTransparency = hoverBgTrans,
+                    [cardTransProp] = hoverBgTrans,
                 }):Play()
             end)
         end))
         bindBtn(card.MouseLeave:Connect(function()
             pcall(function()
                 TweenService:Create(card, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-                    BackgroundTransparency = restBgTrans,
+                    [cardTransProp] = restBgTrans,
                 }):Play()
             end)
         end))
         bindBtn(actionBtn.MouseEnter:Connect(function()
+            isHovered = true
             btnGrad.Color = hoverBtnGrad
             pcall(function()
+                TweenService:Create(btnBg, TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                    BackgroundTransparency = 0.02,
+                }):Play()
                 TweenService:Create(btnScale, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
                     Scale = 1.04,
                 }):Play()
             end)
         end))
         bindBtn(actionBtn.MouseLeave:Connect(function()
+            isHovered = false
             btnGrad.Color = restBtnGrad
             pcall(function()
+                TweenService:Create(btnBg, TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                    BackgroundTransparency = 0.08,
+                }):Play()
                 TweenService:Create(btnScale, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
                     Scale = 1,
                 }):Play()
@@ -686,6 +775,12 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         }
     end
 
+    ctx.__RefreshAboutTheme = function()
+        for _, fn in ipairs(aboutBtnUpdaters) do
+            pcall(fn)
+        end
+    end
+
     local discordRow, youtubeRow
     local discordFallbackPara, youtubeFallbackPara
 
@@ -703,11 +798,8 @@ function SharedUI.MountAboutTab(ctx, tabHost)
             gradRight = "#141620",
             subHex = "#C7D2FE",
             wellHex = "#101322",
+            brandHex = "#5865F2",
             btnText = "Discord",
-            btnGradStart = "#6B76FF",
-            btnGradEnd = "#4752C4",
-            btnHoverStart = "#5865F2",
-            btnHoverEnd = "#3C45A5",
             onClick = function(flash)
                 if copyTextSafe("Discord Invite", latestInvite) then
                     flash("Copied")
@@ -718,7 +810,7 @@ function SharedUI.MountAboutTab(ctx, tabHost)
         youtubeRow = createCleanGradientRow({
             name = "AetherYouTubeRow",
             order = 2,
-            title = "YouTube Channel",
+            title = "WENDIGO",
             subtitle = "Showcases & script updates",
             showDot = false,
             iconImage = youtubeLogoAsset,
@@ -728,18 +820,15 @@ function SharedUI.MountAboutTab(ctx, tabHost)
             gradRight = "#171319",
             subHex = "#E2E8F0",
             wellHex = "#140D11",
+            brandHex = "#E11D48",
             btnText = "Link",
-            btnGradStart = "#F43F5E",
-            btnGradEnd = "#BE123C",
-            btnHoverStart = "#E11D48",
-            btnHoverEnd = "#9F1239",
             onClick = function(flash)
                 if latestYoutube ~= "" then
                     if copyTextSafe("YouTube Link", latestYoutube) then
                         flash("Copied")
                     end
                 else
-                    notifyAbout("YouTube", "Channel link coming soon — join Discord for showcase videos.")
+                    notifyAbout("WENDIGO", "Channel link coming soon — join Discord for showcase videos.")
                 end
             end,
         })
@@ -759,7 +848,7 @@ function SharedUI.MountAboutTab(ctx, tabHost)
             Callback = function() copyTextSafe("Discord Invite", latestInvite) end,
         })
         youtubeFallbackPara = CommunitySection:Paragraph({
-            Title = "YouTube Channel",
+            Title = "WENDIGO",
             Desc = "Showcases & script updates",
             Image = youtubeLogoAsset,
             ImageSize = 32,
@@ -1199,6 +1288,9 @@ function SharedUI.Setup(ctx)
                     pcall(refreshThemeDropdownPreviews)
                 end
             end)
+        end
+        if type(ctx.__RefreshAboutTheme) == "function" then
+            pcall(ctx.__RefreshAboutTheme)
         end
     end
 
